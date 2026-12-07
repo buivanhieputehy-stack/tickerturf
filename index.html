@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TickerTurf — Meme Stock Squads on Base</title>
+<meta name="description" content="TickerTurf is a paper-only meme stock squad game with an AI agent recap and read-only Base integration. Sample data for demo — not live prices.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">TT</div>
+      <div>
+        <div class="brand-name">TickerTurf</div>
+        <div class="brand-sub">Meme Stock Squads on Base</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="pill pill-paper">Paper game only</span>
+      <span class="pill pill-base" id="basePill">Base: checking…</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- HERO -->
+  <section class="hero card">
+    <div class="hero-copy">
+      <div class="eyebrow">Base Stocks Maxxing Season · Builder Quest Entry</div>
+      <h1>Build a 5-ticker squad.<br>Let the agent call the game.</h1>
+      <p class="lede">
+        TickerTurf turns stock-watching into a community squad game: pick 5 tickers,
+        run an equal-weight <strong>paper portfolio</strong> over a sample 30-day season,
+        get a recap from <strong>Tora</strong>, our rule-based AI agent, climb the demo
+        leaderboard, and share your squad card. No trading. No real money. Just turf wars.
+      </p>
+      <div class="track-row" aria-label="Quest tracks">
+        <span class="track track-main">Meme and Community Economies</span>
+        <span class="track">Agentic Stock Finance</span>
+        <span class="track">Programmable Stock Markets</span>
+      </div>
+      <p class="sample-note">
+        <strong>Sample data for demo — not live prices.</strong>
+        Every price, return, and leaderboard result on this page comes from a
+        deterministic sample series in <code>sample-data.js</code>. Nothing here is a
+        market quote or financial advice.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#builder">Build my squad</a>
+        <a class="btn btn-ghost" href="#basePanel">See live Base check</a>
+      </div>
+      <p class="credit">Built by Hiep Bui × Tora168 (AI agent)</p>
+    </div>
+    <div class="hero-stats" aria-label="Season snapshot">
+      <div class="stat">
+        <div class="stat-value" id="heroReturn">—</div>
+        <div class="stat-label">Your squad paper return</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="heroRank">—</div>
+        <div class="stat-label">Demo leaderboard rank</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="heroBest">—</div>
+        <div class="stat-label">Best performer in squad</div>
+      </div>
+      <div class="stat stat-wide">
+        <div class="stat-value stat-value-sm" id="heroBaseLine">Base mainnet: connecting…</div>
+        <div class="stat-label">Read-only Base integration (public RPC)</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <!-- SQUAD BUILDER -->
+    <section class="card" id="builder" aria-labelledby="builderTitle">
+      <div class="card-head">
+        <h2 id="builderTitle">1 · Squad builder</h2>
+        <span class="badge" id="pickCount">0 / 5 picked</span>
+      </div>
+      <p class="card-intro">
+        Pick exactly <strong>5 tickers</strong> from the 12 below. Your squad runs as an
+        <strong>equal-weight paper portfolio</strong>: $10,000 in paper cash, $2,000 per ticker,
+        held across the sample 30-day season. No orders are placed — ever.
+      </p>
+
+      <label class="field-label" for="squadName">Squad name</label>
+      <input id="squadName" class="text-input" type="text" maxlength="32" value="Tora Turbo Squad" autocomplete="off">
+
+      <div class="ticker-grid" id="tickerGrid" role="group" aria-label="Choose 5 tickers"></div>
+
+      <div class="builder-actions">
+        <button class="btn btn-primary" id="buildBtn" type="button">Run paper season</button>
+        <button class="btn btn-ghost" id="randomBtn" type="button">Surprise me</button>
+        <button class="btn btn-ghost" id="clearBtn" type="button">Clear</button>
+      </div>
+      <p class="hint" id="builderHint">Tip: tap a ticker card to add or remove it. The season re-runs instantly on sample data.</p>
+    </section>
+
+    <!-- PAPER PORTFOLIO -->
+    <section class="card" id="portfolio" aria-labelledby="portfolioTitle">
+      <div class="card-head">
+        <h2 id="portfolioTitle">2 · Paper season</h2>
+        <span class="badge badge-sample">Sample data</span>
+      </div>
+      <div class="portfolio-summary">
+        <div>
+          <div class="summary-label">Squad</div>
+          <div class="summary-value" id="summarySquadName">—</div>
+        </div>
+        <div>
+          <div class="summary-label">Paper return (30 sample days)</div>
+          <div class="summary-value" id="summaryReturn">—</div>
+        </div>
+        <div>
+          <div class="summary-label">Paper value</div>
+          <div class="summary-value" id="summaryValue">—</div>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="seasonChart" width="720" height="300" aria-label="Paper portfolio value over the sample 30-day season"></canvas>
+        <div class="chart-caption">Paper portfolio value across the sample 30-day season. Sample data for demo — not live prices.</div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="holdingsTable">
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th>Sample start</th>
+              <th>Sample end</th>
+              <th>Return</th>
+              <th>Contribution</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TORA AGENT -->
+    <section class="card card-agent" aria-labelledby="agentTitle">
+      <div class="card-head">
+        <h2 id="agentTitle">3 · Tora agent recap</h2>
+        <span class="badge badge-agent">Rule-based agent · Paper only</span>
+      </div>
+      <div class="agent-row">
+        <div class="agent-avatar" aria-hidden="true">T</div>
+        <div class="agent-body">
+          <div class="agent-name">Tora <span class="agent-role">— squad analyst agent</span></div>
+          <p id="agentRecap" class="agent-text">Build a squad and I will break down the season for you.</p>
+          <div class="agent-suggestion">
+            <div class="suggestion-label">One paper rebalance idea</div>
+            <p id="agentSuggestion">Waiting for your squad…</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="agentRefreshBtn" type="button">Ask Tora again</button>
+        </div>
+      </div>
+      <p class="hint">
+        Tora is a transparent rule-based agent: it reads your squad's sample returns,
+        momentum, and volatility, then writes a recap and one paper-only suggestion.
+        It never places trades and never gives financial advice.
+      </p>
+    </section>
+
+    <!-- LEADERBOARD -->
+    <section class="card" aria-labelledby="leaderboardTitle">
+      <div class="card-head">
+        <h2 id="leaderboardTitle">4 · Demo leaderboard</h2>
+        <span class="badge badge-sample">Seeded squads are sample/demo</span>
+      </div>
+      <p class="card-intro">
+        Your squad races seeded community squads on the same sample season.
+        Seeded squads are demo entries created for this prototype — not real users,
+        not real results.
+      </p>
+      <div class="table-wrap">
+        <table class="data-table" id="leaderboardTable">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Squad</th>
+              <th>Tickers</th>
+              <th>Paper return</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SHARE CARD -->
+    <section class="card" aria-labelledby="shareTitle">
+      <div class="card-head">
+        <h2 id="shareTitle">5 · Share card</h2>
+        <span class="badge">PNG · Generated in your browser</span>
+      </div>
+      <p class="card-intro">
+        Turn your squad into a shareable card for X and community chats.
+        The card is drawn locally on a canvas — nothing is uploaded.
+      </p>
+      <div class="share-preview">
+        <canvas id="shareCanvas" width="1200" height="630" aria-label="Share card preview"></canvas>
+      </div>
+      <div class="builder-actions">
+        <button class="btn btn-primary" id="downloadCardBtn" type="button">Download PNG card</button>
+        <button class="btn btn-ghost" id="redrawCardBtn" type="button">Redraw card</button>
+      </div>
+      <p class="hint">Post the card with your demo video and tag @buildonbase when you submit. This page never posts for you.</p>
+    </section>
+
+    <!-- BASE INTEGRATION -->
+    <section class="card card-base" id="basePanel" aria-labelledby="baseTitle">
+      <div class="card-head">
+        <h2 id="baseTitle">6 · Live Base check (read-only)</h2>
+        <span class="badge badge-base">Base mainnet · Public RPC</span>
+      </div>
+      <p class="card-intro">
+        TickerTurf meaningfully integrates Base through <strong>read-only</strong> calls to the
+        public Base RPC (<code>https://mainnet.base.org</code>). The game itself is paper-only:
+        no wallet connection, no signing, no transactions, no funding required.
+      </p>
+
+      <div class="base-stats">
+        <div class="base-stat">
+          <div class="summary-label">Latest Base block</div>
+          <div class="summary-value" id="baseBlock">—</div>
+        </div>
+        <div class="base-stat">
+          <div class="summary-label">Gas price</div>
+          <div class="summary-value" id="baseGas">—</div>
+        </div>
+        <div class="base-stat">
+          <div class="summary-label">Chain ID</div>
+          <div class="summary-value" id="baseChain">8453 (Base)</div>
+        </div>
+      </div>
+      <div class="builder-actions">
+        <button class="btn btn-primary" id="baseRefreshBtn" type="button">Refresh Base status</button>
+      </div>
+      <p class="hint" id="baseStatus">Checking Base mainnet…</p>
+
+      <hr class="divider">
+
+      <h3 class="subhead">Wallet readiness check</h3>
+      <p class="card-intro">
+        Paste any Base/Ethereum address to read its public ETH balance on Base.
+        This is a read-only <code>eth_getBalance</code> lookup — TickerTurf never asks you to
+        connect a wallet, sign anything, or send funds.
+      </p>
+      <label class="field-label" for="walletInput">Wallet address (read-only lookup)</label>
+      <div class="wallet-row">
+        <input id="walletInput" class="text-input" type="text" placeholder="0x…" autocomplete="off" spellcheck="false">
+        <button class="btn btn-primary" id="walletCheckBtn" type="button">Check balance</button>
+      </div>
+      <p class="wallet-result" id="walletResult" aria-live="polite">No lookup yet. Try any public address — for example a well-known contract or your own Base address.</p>
+      <p class="hint">
+        Why include this? In a full community season, a readiness check helps players confirm
+        they are looking at the right Base address before any future onchain features.
+        This demo stops at read-only data by design.
+      </p>
+    </section>
+  </div>
+
+  <!-- HOW IT MAPS TO THE QUEST -->
+  <section class="card how" aria-labelledby="howTitle">
+    <h2 id="howTitle">How TickerTurf fits Stocks Maxxing Season</h2>
+    <div class="how-grid">
+      <div class="how-item">
+        <h3>Meme and Community Economies</h3>
+        <p>Squads, names, leaderboards, and share cards turn passive ticker-watching into a team sport. Communities can run weekly paper seasons, rivalries, and recap threads without anyone risking real money.</p>
+      </div>
+      <div class="how-item">
+        <h3>Agentic Stock Finance</h3>
+        <p>Tora, the built-in agent, reads squad performance and explains it in plain language with one transparent paper rebalance idea. Every rule is visible in <code>app.js</code> — no black box, no advice, no trades.</p>
+      </div>
+      <div class="how-item">
+        <h3>Programmable Stock Markets</h3>
+        <p>The prototype already speaks to Base (live block, gas, and balance reads). A future season could anchor squad picks, results, and badges on Base while keeping the game paper-only and compliant. No trading features are offered to US users or anyone else.</p>
+      </div>
+    </div>
+    <div class="how-steps">
+      <div class="step"><span>1</span> Pick 5 tickers and name your squad</div>
+      <div class="step"><span>2</span> Run the sample 30-day paper season</div>
+      <div class="step"><span>3</span> Read Tora's recap and rebalance idea</div>
+      <div class="step"><span>4</span> Check the leaderboard, download your card, share it</div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p class="footer-brand">TickerTurf — Meme Stock Squads on Base · Built by Hiep Bui × Tora168 (AI agent)</p>
+    <p class="compliance">
+      Compliance: TickerTurf is a paper game only. No trading is offered, no securities are
+      offered or sold, and nothing on this page is financial advice or a recommendation.
+      All prices, returns, squads, and leaderboard results shown here use sample data for
+      demo purposes and are not live market data. Ticker symbols and company names are
+      referenced for education and entertainment only. This project is not endorsed by
+      Base, Coinbase, or any listed company. The Base integration is read-only (public RPC
+      block, gas, and balance lookups); no wallet connection, signing, purchase, or funding
+      is required or requested. Projects enabling trading for US users are not eligible for
+      this quest, and TickerTurf deliberately offers no trading to anyone.
+    </p>
+  </div>
+</footer>
+
+<script src="sample-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
